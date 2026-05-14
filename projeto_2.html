@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="description" content="Simulador de postagens estilo LinkedIn/Facebook com integração à API JSONPlaceholder. Crie e visualize posts dinamicamente.">
+  <title>Postify · Crie seu post</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;14..32,400;14..32,500;14..32,600;14..32,700&display=swap" rel="stylesheet">
+  <style>
+    /* ---------- RESET & BASE (CSS mínimo mas refinado) ---------- */
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background: linear-gradient(145deg, #f4f7fc 0%, #eef2f5 100%);
+      min-height: 100vh;
+      padding: 2rem 1.5rem;
+      color: #1a2c3e;
+    }
+
+    /* Container principal com espaçamento e responsividade */
+    .app-container {
+      max-width: 1100px;
+      margin: 0 auto;
+    }
+
+    /* Header */
+    .page-header {
+      text-align: center;
+      margin-bottom: 2.5rem;
+    }
+
+    .page-header h1 {
+      font-size: 2.4rem;
+      font-weight: 700;
+      background: linear-gradient(135deg, #1e466e, #2c5a7a);
+      background-clip: text;
+      -webkit-background-clip: text;
+      color: transparent;
+      letter-spacing: -0.3px;
+    }
+
+    .page-header p {
+      color: #4a627a;
+      margin-top: 0.5rem;
+      font-weight: 500;
+    }
+
+    /* Grid de duas colunas: criação + resultado */
+    .post-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 2rem;
+      margin-bottom: 2rem;
+    }
+
+    @media (max-width: 780px) {
+      .post-grid {
+        grid-template-columns: 1fr;
+        gap: 1.8rem;
+      }
+      body {
+        padding: 1.2rem;
+      }
+    }
+
+    /* Cards com estilo moderno */
+    .card {
+      background: rgba(255, 255, 255, 0.95);
+      backdrop-filter: blur(0px);
+      border-radius: 1.75rem;
+      box-shadow: 0 20px 35px -12px rgba(0, 0, 0, 0.1);
+      padding: 1.8rem 2rem;
+      transition: transform 0.2s ease, box-shadow 0.2s;
+      border: 1px solid rgba(255,255,255,0.6);
+    }
+
+    .card:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 24px 42px -16px rgba(0, 0, 0, 0.15);
+    }
+
+    .card h2 {
+      font-size: 1.6rem;
+      font-weight: 600;
+      margin-bottom: 1.25rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      border-left: 5px solid #3b82f6;
+      padding-left: 1rem;
+    }
+
+    /* Formulário */
+    .form-group {
+      margin-bottom: 1.5rem;
+    }
+
+    label {
+      display: block;
+      font-weight: 600;
+      margin-bottom: 0.5rem;
+      color: #1f3a4b;
+      font-size: 0.9rem;
+    }
+
+    input, textarea {
+      width: 100%;
+      padding: 0.9rem 1rem;
+      font-family: 'Inter', monospace;
+      font-size: 1rem;
+      border: 1.5px solid #dce5ec;
+      border-radius: 1rem;
+      background-color: #ffffff;
+      transition: all 0.2s;
+      outline: none;
+    }
+
+    input:focus, textarea:focus {
+      border-color: #3b82f6;
+      box-shadow: 0 0 0 3px rgba(59,130,246,0.2);
+    }
+
+    textarea {
+      resize: vertical;
+      min-height: 130px;
+    }
+
+    /* Botão estiloso com hover e transição (obrigatório mudar aparência) */
+    .btn-post {
+      background: linear-gradient(95deg, #1e466e, #2c6288);
+      border: none;
+      color: white;
+      font-weight: 600;
+      padding: 0.9rem 1.5rem;
+      font-size: 1rem;
+      border-radius: 2.5rem;
+      cursor: pointer;
+      width: 100%;
+      transition: all 0.25s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      font-family: inherit;
+      box-shadow: 0 4px 8px rgba(0, 0, 0, 0.05);
+    }
+
+    /* HOVER obrigatório: muda background, escala leve e sombra */
+    .btn-post:hover {
+      background: linear-gradient(95deg, #0f3557, #1d4e72);
+      transform: scale(1.02);
+      box-shadow: 0 12px 22px -8px rgba(30, 70, 110, 0.4);
+    }
+
+    .btn-post:active {
+      transform: scale(0.98);
+    }
+
+    /* Área de saída (output) */
+    .output-area {
+      background-color: #fefefe;
+      border-radius: 1.5rem;
+    }
+
+    .post-preview {
+      background: #f9fbfd;
+      border-radius: 1.25rem;
+      padding: 1.2rem;
+      margin-bottom: 1.5rem;
+      border-left: 4px solid #3b82f6;
+    }
+
+    .post-preview h3 {
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: #4b6b8f;
+      margin-bottom: 0.5rem;
+    }
+
+    /* Render do título e conteúdo */
+    #render-title {
+      font-size: 1.6rem;
+      font-weight: 700;
+      color: #0b2b40;
+      margin: 0.5rem 0 0.75rem 0;
+      word-break: break-word;
+      line-height: 1.3;
+    }
+
+    #render-body {
+      font-size: 1rem;
+      line-height: 1.5;
+      color: #2c4c6c;
+      white-space: pre-wrap;
+      word-break: break-word;
+      background: #ffffff;
+      padding: 1rem;
+      border-radius: 1rem;
+      margin-top: 0.5rem;
+      border: 1px solid #e9edf2;
+    }
+
+    .info-meta {
+      font-size: 0.75rem;
+      color: #6382a2;
+      margin-top: 1rem;
+      display: flex;
+      gap: 1rem;
+      border-top: 1px dashed #dce5ec;
+      padding-top: 0.8rem;
+    }
+
+    .status-message {
+      margin-top: 1rem;
+      padding: 0.7rem;
+      border-radius: 1rem;
+      font-size: 0.85rem;
+      text-align: center;
+      font-weight: 500;
+      transition: all 0.2s;
+    }
+
+    .status-success {
+      background: #e0f2e9;
+      color: #1f6e43;
+      border-left: 4px solid #2e7d5e;
+    }
+
+    .status-error {
+      background: #fee9e6;
+      color: #bc4e2c;
+      border-left: 4px solid #e26d3a;
+    }
+
+    .status-pending {
+      background: #eef2ff;
+      color: #2c5f8a;
+    }
+
+    footer {
+      text-align: center;
+      margin-top: 3rem;
+      font-size: 0.8rem;
+      color: #6c8aac;
+      border-top: 1px solid #d4e0ea;
+      padding-top: 1.8rem;
+    }
+
+    a {
+      color: #2a6e9b;
+      text-decoration: none;
+    }
+
+    .badge-api {
+      background: #eef2fa;
+      padding: 0.2rem 0.6rem;
+      border-radius: 40px;
+      font-size: 0.7rem;
+      font-weight: 500;
+      display: inline-block;
+    }
+  </style>
+</head>
+<body>
+<div class="app-container">
+  <header class="page-header">
+    <h1>📝 Postify · Compartilhe ideias</h1>
+    <p>Simule a criação de um post estilo rede social com API real (JSONPlaceholder)</p>
+  </header>
+
+  <div class="post-grid">
+    <!-- ÁREA DE ENTRADA: Formulário com inputs e botão POST -->
+    <section class="card">
+      <h2>✍️ Criar novo post</h2>
+      <form id="postForm">
+        <div class="form-group">
+          <label for="postTitle">🏷️ Título do post</label>
+          <input type="text" id="postTitle" name="title" placeholder="Ex: Minhas férias na costa europeia" autocomplete="off" required>
+        </div>
+        <div class="form-group">
+          <label for="postContent">📄 Conteúdo / Mensagem</label>
+          <textarea id="postContent" name="body" placeholder="Escreva aqui o conteúdo do seu post... inspire-se!" required></textarea>
+        </div>
+        <button type="submit" class="btn-post" id="submitPostBtn">
+          <span>🚀 Publicar post</span>
+        </button>
+        <div id="formStatus" class="status-message" style="display: none;"></div>
+      </form>
+      <div class="info-meta">
+        <span>🌐 API: JSONPlaceholder</span>
+        <span>⚡ POST /posts</span>
+      </div>
+    </section>
+
+    <!-- ÁREA DE SAÍDA (OUTPUT) Onde será renderizado o post retornado pela API -->
+    <section class="card output-area">
+      <h2>📌 Último post publicado</h2>
+      <div class="post-preview">
+        <h3>🔖 Título renderizado</h3>
+        <!-- TAG para receber o título retornado do post (h2) -->
+        <h2 id="render-title">— Aguardando post —</h2>
+        
+        <h3 style="margin-top: 1rem;">📖 Conteúdo</h3>
+        <!-- TAG para receber o conteúdo/body retornado -->
+        <div id="render-body">Nenhuma postagem ainda. Preencha o formulário ao lado e publique!</div>
+        
+        <div class="info-meta" style="margin-top: 1rem; justify-content: flex-start;">
+          <span>✅ ID do post: </span>
+          <span id="postIdDisplay" class="badge-api">—</span>
+        </div>
+      </div>
+      <div id="apiFeedback" class="status-message" style="display: none;"></div>
+    </section>
+  </div>
+  <footer>
+    <p>🔁 Simulação completa — Requisição POST para <strong>jsonplaceholder.typicode.com/posts</strong> | Os dados são fictícios, mas a integração é real.</p>
+  </footer>
+</div>
+
+<script>
+  // ======================== SELEÇÃO DE ELEMENTOS (DOM) ========================
+  // Seletores de entrada (input de título e conteúdo)
+  const tituloInput = document.querySelector('#postTitle');          // campo título
+  const conteudoInput = document.querySelector('#postContent');      // campo conteúdo (body)
+  const form = document.querySelector('#postForm');
+  const submitBtn = document.querySelector('#submitPostBtn');
+  
+  // Seletores de SAÍDA (renderização do post retornado pela API)
+  const renderTitulo = document.querySelector('#render-title');      // <h2> que receberá o título
+  const renderConteudo = document.querySelector('#render-body');     // <div> que receberá o body
+  const postIdSpan = document.querySelector('#postIdDisplay');       // elemento para mostrar o ID recebido
+  
+  // Elementos de feedback (status visual)
+  const formStatusDiv = document.querySelector('#formStatus');
+  const apiFeedbackDiv = document.querySelector('#apiFeedback');
+  
+  // Função auxiliar para mostrar mensagens temporárias de status no formulário
+  function showFormMessage(message, type = 'pending') {
+    if (!formStatusDiv) return;
+    formStatusDiv.style.display = 'block';
+    formStatusDiv.textContent = message;
+    // Remove classes anteriores e adiciona a cor correspondente
+    formStatusDiv.className = `status-message status-${type}`;
+    // Esconde após 4 segundos para não poluir, mas mantém legível
+    setTimeout(() => {
+      if (formStatusDiv) {
+        formStatusDiv.style.display = 'none';
+      }
+    }, 3500);
+  }
+  
+  function showApiFeedback(message, type = 'success') {
+    if (!apiFeedbackDiv) return;
+    apiFeedbackDiv.style.display = 'block';
+    apiFeedbackDiv.textContent = message;
+    apiFeedbackDiv.className = `status-message status-${type}`;
+    setTimeout(() => {
+      if (apiFeedbackDiv) apiFeedbackDiv.style.display = 'none';
+    }, 3800);
+  }
+  
+  // Função que realiza o POST para a API e renderiza o retorno
+  async function enviarPostParaAPI(titulo, corpo) {
+    // 1. Montar objeto de acordo com as especificações: 
+    // data = { title, body, userId: 1 }
+    const data = {
+      title: titulo,
+      body: corpo,
+      userId: 1            // userId fixo conforme exigido no desafio
+    };
+    
+    // Configuração do fetch: método POST, headers e body stringify
+    const url = "https://jsonplaceholder.typicode.com/posts";
+    const options = {
+      method: "POST",
+      headers: {
+        "Content-type": "application/json; charset=UTF-8"
+      },
+      body: JSON.stringify(data)
+    };
+    
+    try {
+      // Exibe status de carregamento na área de feedback
+      showApiFeedback("⏳ Enviando post para a API...", "pending");
+      
+      const resposta = await fetch(url, options);
+      
+      // Verifica se a resposta foi bem-sucedida (status 201 created geralmente)
+      if (!resposta.ok) {
+        throw new Error(`Erro HTTP: ${resposta.status} - ${resposta.statusText}`);
+      }
+      
+      // Obtém os dados retornados pela API (contém id, title, body, userId)
+      const postRetornado = await resposta.json();
+      
+      // 2. RENDERIZAÇÃO OBRIGATÓRIA: título e conteúdo nos elementos de output
+      // O título retornado pode ter o mesmo valor que enviamos, mas usamos o retorno oficial
+      if (postRetornado.title) {
+        renderTitulo.textContent = postRetornado.title;
+      } else {
+        renderTitulo.textContent = data.title; // fallback para o título enviado
+      }
+      
+      if (postRetornado.body) {
+        renderConteudo.textContent = postRetornado.body;
+      } else {
+        renderConteudo.textContent = data.body;
+      }
+      
+      // Exibir o ID gerado pela API (simula o ID do post no servidor)
+      if (postRetornado.id) {
+        postIdSpan.textContent = `#${postRetornado.id}`;
+      } else {
+        postIdSpan.textContent = '✔️ recebido';
+      }
+      
+      // Feedback de sucesso na área de API
+      showApiFeedback(`✅ Post publicado com sucesso! ID: ${postRetornado.id || '—'}`, "success");
+      showFormMessage("Post enviado e renderizado com sucesso!", "success");
+      
+      // Opcional: limpar campos do formulário após post bem-sucedido?
+      // (boa prática, mas não obrigatório; mantém a experiência limpa)
+      // Deixamos a critério: descomente as linhas abaixo para limpar após envio
+      // tituloInput.value = '';
+      // conteudoInput.value = '';
+      // Porém para melhor usabilidade, pode ser interessante manter, mas vamos deixar sem limpeza automática
+      // para que o usuário veja o que enviou, mas focamos na renderização.
+      
+      return postRetornado;
+      
+    } catch (error) {
+      console.error("Falha no fetch:", error);
+      // Em caso de erro, exibe mensagem sem alterar o conteúdo principal
+      showApiFeedback(`❌ Erro na comunicação: ${error.message}`, "error");
+      showFormMessage("Falha ao publicar. Verifique sua conexão.", "error");
+      
+      // Em caso de erro, não sobrescrevemos a área de renderização com dados vazios
+      // Mas opcionalmente podemos mostrar algo informativo
+      renderTitulo.textContent = "⚠️ Falha na requisição";
+      renderConteudo.textContent = "Não foi possível conectar à API. Tente novamente mais tarde.";
+      postIdSpan.textContent = "—";
+      return null;
+    }
+  }
+  
+  // ======================== EVENTO DE SUBMIT (captura e preventDefault) ========================
+  // Adiciona o event listener para o formulário
+  form.addEventListener('submit', async function(event) {
+    // Previne o comportamento padrão (recarregar página)
+    event.preventDefault();
+    
+    // Obter valores atuais dos campos de entrada (inputs)
+    const tituloDigitado = tituloInput.value.trim();
+    const conteudoDigitado = conteudoInput.value.trim();
+    
+    // Validação simples: ambos os campos devem estar preenchidos
+    if (!tituloDigitado || !conteudoDigitado) {
+      showFormMessage("Por favor, preencha tanto o título quanto o conteúdo do post.", "error");
+      return;
+    }
+    
+    // Desabilita o botão durante o envio para evitar múltiplos posts
+    submitBtn.disabled = true;
+    submitBtn.style.opacity = '0.7';
+    const originalBtnText = submitBtn.innerHTML;
+    submitBtn.innerHTML = '<span>📡 Enviando...</span>';
+    
+    // Chama a função que faz o POST para a API e renderiza o retorno
+    await enviarPostParaAPI(tituloDigitado, conteudoDigitado);
+    
+    // Restaura o botão
+    submitBtn.disabled = false;
+    submitBtn.style.opacity = '1';
+    submitBtn.innerHTML = originalBtnText;
+    
+    // (Opcional) se desejar limpar os campos após o post com sucesso, descomente a linha abaixo.
+    // Porém respeitando a escolha do usuário, optamos por manter os dados preenchidos,
+    // assim ele pode comparar o que enviou com o renderizado. Mas para uma experiência melhor,
+    // vamos dar a opção de limpar? O desafio não exige, mas podemos apenas resetar o status.
+    // Prefiro manter os valores, porém exibir que o post foi enviado com sucesso.
+  });
+  
+  // Como bônus: deixamos o foco inicial no campo título e pequenos detalhes de acessibilidade
+  tituloInput.focus();
+  
+  // Mensagem inicial opcional para mostrar que a página está pronta (não obrigatório)
+  console.log("📬 Página pronta - Desafio Posting Page | API simulada com JSONPlaceholder");
+</script>
+</body>
+</html>
